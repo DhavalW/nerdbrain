@@ -333,9 +333,12 @@
   }
 
   // --- consent transitions ----------------------------------------------------
-  function grant() {
+  // explicit: the visitor said yes (now or earlier). Only then is consent
+  // updated; a default-on visit leaves Google's defaults alone, so the
+  // IP-based EEA/UK/CH denial above still holds if the time-zone guess missed.
+  function grant(explicit) {
     if (NO_TRACK) return;
-    gtag('consent', 'update', { analytics_storage: 'granted' });
+    if (explicit) gtag('consent', 'update', { analytics_storage: 'granted' });
     loadGA();
     if (!PH_KEY) return;
     if (PH_MODE === 'on_reject') {
@@ -404,7 +407,7 @@
     lsSet(CONSENT_KEY, value);
     setCookie(CONSENT_COOKIE, value, 34560000); // 400 days, the browser cap
     hideConsentBanner();
-    if (value === 'granted') grant(); else deny();
+    if (value === 'granted') grant(true); else deny();
     updateChoicePanels();
   }
   function effectiveState() {
@@ -450,7 +453,7 @@
     loadCloudflare();                      // cookieless, all visitors
     if (PH_MODE) initPostHogCookieless();  // cookieless base for all visitors
     var state = effectiveState();
-    if (state === 'granted') grant();
+    if (state === 'granted') grant(readDecision() === 'granted');
     else if (state === 'denied') deny();
     else renderConsentBanner();            // opt-in region, undecided
   }
